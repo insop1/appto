@@ -32,9 +32,17 @@ pub fn updated_desktop(contents: &str, container: &Container) -> Result<String> 
                 writeln!(output, "Icon={}", ip.display())?;
             }
         } else if let Some(v) = line.strip_prefix("Exec=") {
-            writeln!(output, "Exec={}", rewrite_bin(v, &container.appimage_path()))?;
+            writeln!(
+                output,
+                "Exec={}",
+                rewrite_bin(v, &container.appimage_path())
+            )?;
         } else if let Some(v) = line.strip_prefix("TryExec=") {
-            writeln!(output, "TryExec={}", rewrite_bin(v, &container.appimage_path()))?;
+            writeln!(
+                output,
+                "TryExec={}",
+                rewrite_bin(v, &container.appimage_path())
+            )?;
         } else {
             writeln!(output, "{}", line)?;
         }
