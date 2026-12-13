@@ -37,12 +37,8 @@ pub fn updated_desktop(contents: &str, container: &Container) -> Result<String> 
                 "Exec={}",
                 rewrite_bin(v, &container.appimage_path())
             )?;
-        } else if let Some(v) = line.strip_prefix("TryExec=") {
-            writeln!(
-                output,
-                "TryExec={}",
-                rewrite_bin(v, &container.appimage_path())
-            )?;
+        } else if line.starts_with("TryExec=") {
+            writeln!(output, "TryExec={}", container.appimage_path().display())?;
         } else {
             writeln!(output, "{}", line)?;
         }
@@ -54,19 +50,45 @@ pub fn rewrite_bin(value: &str, container_appimage: &Path) -> String {
     let bin = container_appimage.display().to_string();
     let mut replaced = false;
 
-    value
-        .split_whitespace()
+    split_args(value)
+        .into_iter()
         // Checks for env args then writes bin path once done
         .map(|tok| {
             if !replaced && tok != "env" && !tok.contains('=') {
                 replaced = true;
-                bin.as_str()
+                bin.clone()
             } else {
                 tok
             }
         })
         .collect::<Vec<_>>()
         .join(" ")
+}
+
+fn split_args(s: &str) -> Vec<String> {
+    let mut tokens = Vec::new();
+    let mut cur = String::new();
+    let mut in_quote = false;
+
+    for c in s.chars() {
+        if c == '"' {
+            in_quote = !in_quote;
+            cur.push(c);
+            continue;
+        }
+        if c.is_whitespace() && !in_quote {
+            if !cur.is_empty() {
+                tokens.push(std::mem::take(&mut cur));
+            }
+            continue;
+        }
+
+        cur.push(c);
+    }
+    if !cur.is_empty() {
+        tokens.push(cur);
+    }
+    tokens
 }
 
 pub fn desktop_metadata(contents: &str) -> Result<DesktopMetadata> {
