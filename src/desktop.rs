@@ -32,11 +32,9 @@ pub fn updated_desktop(contents: &str, container: &Container) -> Result<String> 
                 writeln!(output, "Icon={}", ip.display())?;
             }
         } else if let Some(v) = line.strip_prefix("Exec=") {
-            writeln!(
-                output,
-                "Exec={}",
-                rewrite_exec(v, &container.appimage_path())
-            )?;
+            writeln!(output, "Exec={}", rewrite_bin(v, &container.appimage_path()))?;
+        } else if let Some(v) = line.strip_prefix("TryExec=") {
+            writeln!(output, "TryExec={}", rewrite_bin(v, &container.appimage_path()))?;
         } else {
             writeln!(output, "{}", line)?;
         }
@@ -44,12 +42,13 @@ pub fn updated_desktop(contents: &str, container: &Container) -> Result<String> 
     Ok(output)
 }
 
-pub fn rewrite_exec(value: &str, container_appimage: &Path) -> String {
+pub fn rewrite_bin(value: &str, container_appimage: &Path) -> String {
     let bin = container_appimage.display().to_string();
     let mut replaced = false;
 
     value
         .split_whitespace()
+        // Checks for env args then writes bin path once done
         .map(|tok| {
             if !replaced && tok != "env" && !tok.contains('=') {
                 replaced = true;
