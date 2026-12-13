@@ -18,7 +18,6 @@ pub fn edit(id: &str, reset: bool) -> Result<()> {
     }
 
     if reset {
-        println!("Successfully reset edits from {}", id);
         return reset_edits(&container);
     }
 
@@ -101,5 +100,8 @@ fn reset_edits(container: &Container) -> Result<()> {
         return Ok(());
     }
 
-    fs::rename(original_desktop, desktop).context("Could not rename .original.desktop to .desktop")
+    fs::rename(original_desktop, desktop)
+        .context("Could not rename .original.desktop to .desktop")?;
+    println!("Successfully reset edits from {}", container.id());
+    Ok(())
 }
