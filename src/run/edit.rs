@@ -9,6 +9,8 @@ use std::path::Path;
 use std::process::Command;
 
 pub fn edit(id: &str, reset: bool) -> Result<()> {
+    super::validate_id(id)?;
+
     let data_dir = paths::appto_data()?;
     let container = Container::new(&data_dir, id);
     if !container.root().is_dir() {

@@ -84,3 +84,10 @@ pub(super) fn truncate(s: &str, max: usize) -> String {
     }
     String::from(s)
 }
+
+pub(super) fn validate_id(id: &str) -> Result<()> {
+    if id.is_empty() || id == "." || id == ".." || id.contains('/') {
+        bail!("Invalid id '{id}'");
+    }
+    Ok(())
+}

@@ -35,6 +35,8 @@ fn sync_one(
     squash_dir: &Path,
     args: &SyncArgs,
 ) -> Result<()> {
+    super::validate_id(id)?;
+
     let container = Container::new(data_dir, id);
     if !container.root().is_dir() {
         bail!("{} is not installed", container.id());
