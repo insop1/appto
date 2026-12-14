@@ -10,6 +10,9 @@ pub use list::list;
 pub use remove::remove;
 pub use sync::sync;
 
+use crate::container::Container;
+use crate::overrides;
+
 use anyhow::{Context, Result, bail};
 use std::fs;
 use std::io::{self, Write};
@@ -89,5 +92,26 @@ pub(super) fn validate_id(id: &str) -> Result<()> {
     if id.is_empty() || id == "." || id == ".." || id.contains('/') {
         bail!("Invalid id '{id}'");
     }
+    Ok(())
+}
+
+pub(super) fn install_with_overrides(con: &Container, contents: &str) -> Result<()> {
+    let override_path = con.override_path();
+    // Not meant to replace install_desktop!
+    // Check is_edited() before calling this function
+    if !con.is_edited() {
+        bail!(
+            "install_with_overrides called on unedited container {}",
+            con.id()
+        );
+    }
+
+    let override_contents =
+        fs::read_to_string(&override_path).context("Could not read .override.desktop")?;
+    let override_map = overrides::parse(&override_contents);
+    let new_contents = overrides::merge_contents(contents, override_map)?;
+
+    con.install_original(contents)?;
+    con.install_desktop(&new_contents)?;
     Ok(())
 }

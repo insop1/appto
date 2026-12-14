@@ -10,7 +10,9 @@ pub fn add(appimage: &Path, force: bool) -> Result<()> {
     let cache_dir = paths::appto_cache()?;
     let data_dir = paths::appto_data()?;
     let squash_dir = cache_dir.join("squashfs-root");
-    paths::ensure_paths(&[&cache_dir, &data_dir])?;
+    let application_dir = paths::application_dir()?;
+    let bin_dir = paths::bin_dir()?;
+    paths::ensure_paths(&[&cache_dir, &data_dir, &application_dir, &bin_dir])?;
 
     super::extract_appimage(appimage, &cache_dir, &squash_dir)?;
 
@@ -41,19 +43,21 @@ pub fn add(appimage: &Path, force: bool) -> Result<()> {
     }
 
     let new_content = desktop::updated_desktop(&contents, &container)?;
-    container.install_desktop(&new_content)?;
+    if container.is_edited() {
+        super::install_with_overrides(&container, &new_content)?;
+    } else {
+        container.install_desktop(&new_content)?;
+    }
     container.install_appimage(appimage)?;
 
     if let Err(e) = fs::remove_dir_all(squash_dir) {
         eprintln!("Could not remove squashfs-root temp file: {e:#}");
     }
 
-    let application_dir = paths::application_dir()?;
     if let Err(e) = container.symlink_desktop(&application_dir) {
         eprintln!("Warning: {e:#}");
     }
 
-    let bin_dir = paths::bin_dir()?;
     if let Err(e) = container.symlink_appimage(&bin_dir) {
         eprintln!("Warning: {e:#}");
     }

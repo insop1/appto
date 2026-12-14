@@ -1,6 +1,5 @@
 use crate::container::{self, Container};
 use crate::desktop;
-use crate::overrides;
 use crate::paths;
 
 use anyhow::{Context, Result, bail};
@@ -138,8 +137,7 @@ fn sync_container(
 
     // If container doesn't have a desktop, just sync anyways
     let original_desktop = container.original_path();
-    let override_desktop = container.override_path();
-    let edited = original_desktop.is_file() && override_desktop.is_file();
+    let edited = container.is_edited();
 
     let installed_desktop = if edited {
         original_desktop
@@ -157,13 +155,7 @@ fn sync_container(
     }
     if !args.check {
         if edited {
-            let override_contents =
-                fs::read_to_string(override_desktop).context("Could not read .override.desktop")?;
-            let override_map = overrides::parse(&override_contents);
-            let new_contents = overrides::merge_contents(&appimage_contents, override_map)?;
-
-            container.install_original(&appimage_contents)?;
-            container.install_desktop(&new_contents)?;
+            super::install_with_overrides(container, &appimage_contents)?;
         } else {
             container.install_desktop(&appimage_contents)?;
         }

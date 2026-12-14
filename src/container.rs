@@ -96,6 +96,10 @@ impl Container {
         let link = self.bin_link(bin_dir);
         remove_symlink(&link, &self.appimage_path())
     }
+
+    pub fn is_edited(&self) -> bool {
+        self.original_path().is_file() && self.override_path().is_file()
+    }
 }
 
 fn atomic_copy(from: &Path, to: &Path) -> Result<()> {
